@@ -23,9 +23,15 @@ import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.classic.spi.LoggerContextVO;
 import ch.qos.logback.classic.spi.ThrowableProxy;
 import ch.qos.logback.core.CoreConstants;
+import ch.qos.logback.core.boolex.EvaluationException;
 import ch.qos.logback.core.boolex.JaninoEventEvaluatorBase;
 import ch.qos.logback.core.boolex.Matcher;
 
+/**
+ * Janino-based event evaluation allows arbitrary code found in a configuration
+ * file to be compiled and executed. It is disabled for security reasons
+ * (CVE-2024-12798): this evaluator never starts and never matches.
+ */
 public class JaninoEventEvaluator extends JaninoEventEvaluatorBase<ILoggingEvent> {
 
     public final static String IMPORT_LEVEL = "import ch.qos.logback.classic.Level;\r\n";
@@ -68,6 +74,25 @@ public class JaninoEventEvaluator extends JaninoEventEvaluatorBase<ILoggingEvent
         DEFAULT_PARAM_TYPE_LIST.add(Map.class);
         DEFAULT_PARAM_TYPE_LIST.add(IThrowableProxy.class);
         DEFAULT_PARAM_TYPE_LIST.add(Throwable.class);
+    }
+
+    /**
+     * The expression is never compiled, the evaluator does not start
+     * (CVE-2024-12798).
+     */
+    @Override
+    public void start() {
+        addError("Janino-based event evaluation is disabled for security reasons (CVE-2024-12798). "
+                + "Use standard logback filters instead.");
+    }
+
+    /**
+     * The expression is never executed, the evaluator never matches
+     * (CVE-2024-12798).
+     */
+    @Override
+    public boolean evaluate(ILoggingEvent event) throws EvaluationException {
+        return false;
     }
 
     protected String getDecoratedExpression() {
